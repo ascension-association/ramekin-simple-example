@@ -8,6 +8,11 @@ From: cgr.dev/chainguard/nginx:latest-dev
     index.html /usr/share/nginx/html/index.html
 
 %post
+    # Chainguard's base image pins its packages, so unpin them and upgrade:
+    # this installs Wolfi's latest security fixes even before the base image
+    # is rebuilt with them.
+    sed -i 's/[=<>~].*//' /etc/apk/world
+    apk upgrade --no-cache
     # Serve on port 80, which Ramekin keeps free by moving gokrazy's
     # dashboard to 8181.
     cat > /etc/nginx/conf.d/nginx.default.conf <<'CONF'
