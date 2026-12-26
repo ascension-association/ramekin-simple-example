@@ -1,23 +1,42 @@
-# A static web page served by nginx, from Chainguard's minimal image, which
-# is rebuilt often to stay free of known vulnerabilities. The -dev variant
-# includes the shell ramekind uses to start it.
+# A static web page served by nginx, on Chainguard's small Wolfi base image,
+# which is rebuilt often to stay free of known vulnerabilities. Only nginx is
+# added: the fewer packages, the fewer vulnerabilities to wait on fixes for.
 Bootstrap: docker
-From: cgr.dev/chainguard/nginx:latest-dev
+From: cgr.dev/chainguard/wolfi-base:latest
 
 %files
     index.html /usr/share/nginx/html/index.html
 
 %post
+    set -eu
     # Chainguard's base image pins its packages, so unpin them and upgrade:
     # this installs Wolfi's latest security fixes even before the base image
     # is rebuilt with them.
     sed -i 's/[=<>~].*//' /etc/apk/world
     apk upgrade --no-cache
+    apk add --no-cache nginx
     # Serve on port 80, which Ramekin keeps free by moving gokrazy's
     # dashboard to 8181.
-    cat > /etc/nginx/conf.d/nginx.default.conf <<'CONF'
-server {
-    listen 80;
-    root /usr/share/nginx/html;
+    cat > /etc/nginx/nginx.conf <<'CONF'
+user nobody;
+worker_processes auto;
+pid /run/nginx.pid;
+error_log /dev/stderr notice;
+
+events {}
+
+http {
+    include /etc/nginx/mime.types;
+    default_type application/octet-stream;
+    access_log /dev/stdout;
+    sendfile on;
+
+    server {
+        listen 80;
+        root /usr/share/nginx/html;
+    }
 }
 CONF
+
+%runscript
+    exec /usr/sbin/nginx -c /etc/nginx/nginx.conf -e /dev/stderr -g 'daemon off;' "$@"

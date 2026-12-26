@@ -2,7 +2,7 @@
 
 A static web page served by nginx, packaged with [Ramekin](https://github.com/ascension-association/ramekin) for a gokrazy device. This is the project from the Web Page Example in Ramekin's README.
 
-- `example.def` is the Apptainer definition file: Chainguard's nginx image, the page, and port 80.
+- `example.def` is the Apptainer definition file: Chainguard's Wolfi base image, nginx, the page, and port 80.
 - `index.html` is the page.
 - `ramekin.yaml` is the Ramekin project. It publishes to this repository's [releases](https://github.com/ascension-association/ramekin-simple-example/releases); `hello-web/stable.json` on this branch is the signed channel pointer devices poll.
 
