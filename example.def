@@ -1,42 +1,13 @@
-# A static web page served by nginx, on Chainguard's small Wolfi base image,
-# which is rebuilt often to stay free of known vulnerabilities. Only nginx is
-# added: the fewer packages, the fewer vulnerabilities to wait on fixes for.
+# A static web page served by nginx, on Chainguard's nginx image, which is
+# rebuilt often to stay free of known vulnerabilities. It has nginx and little
+# else, not even a shell: the fewer packages, the fewer vulnerabilities to wait
+# on fixes for. So there is no %post, and files are only copied in.
 Bootstrap: docker
-From: cgr.dev/chainguard/wolfi-base:latest
+From: cgr.dev/chainguard/nginx:latest
 
 %files
-    index.html /usr/share/nginx/html/index.html
-
-%post
-    set -eu
-    # Chainguard's base image pins its packages, so unpin them and upgrade:
-    # this installs Wolfi's latest security fixes even before the base image
-    # is rebuilt with them.
-    sed -i 's/[=<>~].*//' /etc/apk/world
-    apk upgrade --no-cache
-    apk add --no-cache nginx
-    # Serve on port 80, which Ramekin keeps free by moving gokrazy's
-    # dashboard to 8181.
-    cat > /etc/nginx/nginx.conf <<'CONF'
-user nobody;
-worker_processes auto;
-pid /run/nginx.pid;
-error_log /dev/stderr notice;
-
-events {}
-
-http {
-    include /etc/nginx/mime.types;
-    default_type application/octet-stream;
-    access_log /dev/stdout;
-    sendfile on;
-
-    server {
-        listen 80;
-        root /usr/share/nginx/html;
-    }
-}
-CONF
+    nginx.conf /etc/nginx/nginx.conf
+    index.html /srv/www/index.html
 
 %runscript
     exec /usr/sbin/nginx -c /etc/nginx/nginx.conf -e /dev/stderr -g 'daemon off;' "$@"
